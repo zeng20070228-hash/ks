@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>新建预约申请 - 教室管理信息系统</title>
+    <link rel="stylesheet" href="/css/app.css?v=20261218g">
+</head>
+<body>
+<div th:replace="~{fragments/appbar :: bar}"></div>
+
+<main class="page narrow">
+    <div class="page-head">
+        <div>
+            <h1>新建预约申请</h1>
+            <p class="page-sub">提交后状态为「待审批」，此时不锁定时段；管理员批准后才锁定该教室+日期+大节，批准前可随时取消</p>
+        </div>
+        <a class="btn btn-text" href="/borrows">← 返回列表</a>
+    </div>
+
+    <div class="flash err" th:if="${err}" th:text="${err}"></div>
+
+    <div class="card form-card">
+        <form method="post" action="/borrows/save">
+            <div class="form-grid">
+                <div class="field">
+                    <label>教室 <span class="req">*</span></label>
+                    <select class="input" name="roomId" required>
+                        <option value="">请选择教室</option>
+                        <option th:each="r : ${rooms}" th:value="${r.room_id}"
+                                th:text="${r.building + ' ' + r.room_no + '（' + r.capacity + ' 人' + (r.status == '维修' ? '·维修中' : '') + '）'}"
+                                th:selected="${borrow.room_id != null and borrow.room_id == r.room_id}">融通楼 A101</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>预约日期 <span class="req">*</span></label>
+                    <input class="input" type="date" name="borrowDate" th:min="${today}"
+                           th:value="${borrow.borrow_date}" required>
+                    <p class="hint">只支持周一至周五；日期不能早于今天。</p>
+                </div>
+
+                <div class="field">
+                    <label>大节 <span class="req">*</span></label>
+                    <select class="input" name="sectionNo" required>
+                        <option th:each="s : ${sections}" th:value="${s.section_no}"
+                                th:text="'第 ' + ${s.section_no} + ' 大节 ' + ${s.start_hm} + '-' + ${s.end_hm}"
+                                th:selected="${borrow.section_no != null and borrow.section_no == s.section_no}">第 1 大节 08:00-09:40</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>申请人 <span class="req">*</span></label>
+                    <select class="input" name="teacherId" required>
+                        <option value="">请选择申请人</option>
+                        <option th:each="t : ${teachers}" th:value="${t.teacher_id}"
+                                th:text="${t.name} + '（' + ${t.teacher_no} + '）'"
+                                th:selected="${borrow.teacher_id != null and borrow.teacher_id == t.teacher_id}">张伟</option>
+                    </select>
+                </div>
+
+                <div class="field wide">
+                    <label>预约用途 <span class="req">*</span></label>
+                    <input class="input" type="text" name="purpose" maxlength="100"
+                           th:value="${borrow.purpose}" placeholder="例如：数据库实训小组答辩、课程研讨会、补课" required>
+                    <p class="hint">不超过 100 个字。提交时校验：教室非维修状态、该日该大节没有排课占用；若该时段已被批准预约锁定，提交后自动进入候补队列，锁定释放后按顺序递补。</p>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">提交预约</button>
+                <a class="btn btn-line" href="/borrows">取消</a>
+                <span class="spacer"></span>
+                <span class="hint">不确定哪间教室空闲？先去 <a href="/room-schedule">教室安排</a> 看一看</span>
+            </div>
+        </form>
+    </div>
+</main>
+<script src="/js/site-bg.js?v=20261218" defer></script>
+</body>
+</html>

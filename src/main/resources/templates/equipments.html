@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>设备管理 - 教室管理信息系统</title>
+    <link rel="stylesheet" href="/css/app.css?v=20261218g">
+</head>
+<body>
+<div th:replace="~{fragments/appbar :: bar}"></div>
+
+<main class="page">
+    <div class="page-head">
+        <div>
+            <h1>基础数据</h1>
+            <p class="page-sub">教师、课程、班级、设备四类基础信息的统一维护入口</p>
+        </div>
+        <a class="btn btn-primary" href="/equipments/new">＋ 新增设备</a>
+    </div>
+
+    <div th:replace="~{fragments/base-tabs :: tabs('equipments')}"></div>
+
+    <div class="flash ok" th:if="${msg}" th:text="${msg}"></div>
+    <div class="flash err" th:if="${err}" th:text="${err}"></div>
+
+    <div class="card">
+        <form class="filter" method="get" action="/equipments">
+            <input class="input" type="text" name="keyword" th:value="${keyword}"
+                   placeholder="搜索设备名称，例如 投影">
+            <button class="btn btn-line" type="submit">查询</button>
+            <a class="btn btn-text" href="/equipments">重置</a>
+            <span class="filter-note">共 <b th:text="${#lists.size(equipments)}">0</b> 种设备</span>
+        </form>
+
+        <table class="table">
+            <thead>
+            <tr>
+                <th>设备名称</th>
+                <th class="num">关联教室</th>
+                <th class="actions">操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="e : ${equipments}">
+                <td><b th:text="${e.name}">投影仪</b></td>
+                <td class="num" th:text="${e.room_cnt}">0</td>
+                <td class="actions">
+                    <a class="btn btn-text btn-sm" th:href="@{'/equipments/' + ${e.equip_id} + '/edit'}">编辑</a>
+                    <form method="post" th:action="@{'/equipments/' + ${e.equip_id} + '/delete'}"
+                          onsubmit="return confirm('确定删除这种设备吗？删除后，它与教室的关联也会一并解除。')">
+                        <button class="btn btn-text btn-sm danger" type="submit">删除</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <div class="empty" th:if="${#lists.isEmpty(equipments)}">
+            没有匹配的设备。换个关键字，或者<a href="/equipments/new">新增一种</a>。
+        </div>
+    </div>
+</main>
+<script src="/js/site-bg.js?v=20261218" defer></script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title th:text="${mode == 'create'} ? '新增课程 - 教室管理信息系统' : '编辑课程 - 教室管理信息系统'">
+        课程表单
+    </title>
+    <link rel="stylesheet" href="/css/app.css?v=20261218g">
+</head>
+<body>
+<div th:replace="~{fragments/appbar :: bar}"></div>
+
+<main class="page narrow">
+    <div class="page-head">
+        <div>
+            <h1 th:text="${mode == 'create'} ? '新增课程' : '编辑课程'">新增课程</h1>
+            <p class="page-sub" th:if="${mode == 'edit'}">
+                该课程目前有 <b th:text="${scheduleCnt}">0</b> 条排课记录，删除时会一并删除
+            </p>
+            <p class="page-sub" th:if="${mode == 'create'}">课程号不能与已有课程重复</p>
+        </div>
+        <a class="btn btn-line" href="/courses">返回列表</a>
+    </div>
+
+    <div class="flash err" th:if="${err}" th:text="${err}"></div>
+
+    <form class="card form-card" method="post" action="/courses/save">
+        <input type="hidden" name="courseId" th:if="${course.course_id != null}" th:value="${course.course_id}">
+
+        <div class="form-grid">
+            <div class="field">
+                <label for="courseNo">课程号 <span class="req">*</span></label>
+                <input class="input" id="courseNo" name="courseNo" type="text" maxlength="20"
+                       th:value="${course.course_no}" placeholder="例如 C009" required autofocus>
+                <p class="hint">保存时会校验唯一性，同一课程号只能登记一次</p>
+            </div>
+
+            <div class="field">
+                <label for="name">课程名称 <span class="req">*</span></label>
+                <input class="input" id="name" name="name" type="text" maxlength="80"
+                       th:value="${course.name}" placeholder="例如 编译原理" required>
+            </div>
+
+            <div class="field">
+                <label for="credit">学分</label>
+                <input class="input" id="credit" name="credit" type="number" step="0.5" min="0" max="99.9"
+                       th:value="${course.credit}" placeholder="例如 3.5">
+                <p class="hint">最多 1 位小数，留空表示暂未登记</p>
+            </div>
+
+            <div class="field">
+                <label for="hours">学时</label>
+                <input class="input" id="hours" name="hours" type="number" min="1" max="1000"
+                       th:value="${course.hours}" placeholder="例如 48">
+                <p class="hint">正整数，留空表示暂未登记</p>
+            </div>
+
+            <div class="field">
+                <label for="courseType">课程类型</label>
+                <select class="input" id="courseType" name="courseType">
+                    <option th:each="t : ${types}" th:value="${t}" th:text="${t}"
+                            th:selected="${course.course_type == t}"></option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="needEquipment">所需设备</label>
+                <input class="input" id="needEquipment" name="needEquipment" type="text" maxlength="50"
+                       th:value="${course.need_equipment}" placeholder="例如 投影仪">
+                <p class="hint">用于排课时判断教室设备是否满足，可留空</p>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit"
+                    th:text="${mode == 'create'} ? '保存并返回列表' : '保存修改'">保存</button>
+            <a class="btn btn-line" href="/courses">取消</a>
+            <span class="spacer"></span>
+            <a class="btn btn-text danger" th:if="${mode == 'edit'}"
+               th:href="@{'/courses/' + ${course.course_id} + '/edit'}">重填</a>
+        </div>
+    </form>
+</main>
+<script src="/js/site-bg.js?v=20261218" defer></script>
+</body>
+</html>

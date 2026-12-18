@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>排课管理 - 教室管理信息系统</title>
+    <link rel="stylesheet" href="/css/app.css?v=20261218g">
+</head>
+<body>
+<div th:replace="~{fragments/appbar :: bar}"></div>
+
+<main class="page">
+    <div class="page-head">
+        <div>
+            <h1>排课管理</h1>
+            <p class="page-sub">
+                共 <b th:text="${#lists.size(schedules)}">0</b> 条排课记录，按星期与节次排列
+            </p>
+        </div>
+        <a class="btn btn-primary" href="/schedules/new">＋ 新增排课</a>
+    </div>
+
+    <div class="flash ok" th:if="${msg}" th:text="${msg}"></div>
+    <div class="flash err" th:if="${err}" th:text="${err}"></div>
+
+    <div class="card">
+        <form class="filter" method="get" action="/schedules">
+            <select class="input select" name="roomId">
+                <option value="">全部教室</option>
+                <option th:each="r : ${rooms}" th:value="${r.room_id}"
+                        th:text="${r.building} + ' ' + ${r.room_no}"
+                        th:selected="${roomId != null and roomId == r.room_id}">A101</option>
+            </select>
+            <select class="input select" name="teacherId">
+                <option value="">全部教师</option>
+                <option th:each="t : ${teachers}" th:value="${t.teacher_id}"
+                        th:text="${t.name}"
+                        th:selected="${teacherId != null and teacherId == t.teacher_id}">张伟</option>
+            </select>
+            <select class="input select" name="classId">
+                <option value="">全部班级</option>
+                <option th:each="c : ${classes}" th:value="${c.class_id}"
+                        th:text="${c.name}"
+                        th:selected="${classId != null and classId == c.class_id}">软件工程2301班</option>
+            </select>
+            <select class="input select" name="dayOfWeek">
+                <option value="">全部星期</option>
+                <option th:each="e : ${dayNames}" th:value="${e.key}"
+                        th:text="${e.value}"
+                        th:selected="${dayOfWeek != null and dayOfWeek == e.key}">周一</option>
+            </select>
+            <button class="btn btn-line" type="submit">查询</button>
+            <a class="btn btn-text" href="/schedules">重置</a>
+        </form>
+
+        <table class="table">
+            <thead>
+            <tr>
+                <th>时段</th>
+                <th>教室</th>
+                <th>课程</th>
+                <th>教师</th>
+                <th>班级</th>
+                <th class="num">周次</th>
+                <th>单双周</th>
+                <th class="actions">操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="s : ${schedules}">
+                <td th:text="${s.slot_label}">周一 第 1 大节 08:00-09:40</td>
+                <td>
+                    <b th:text="${s.room_no}">A101</b>
+                    <span class="sub" th:text="${s.building}">融通楼</span>
+                </td>
+                <td th:text="${s.course_name}">数据结构</td>
+                <td>
+                    <span th:text="${s.teacher_name}">张伟</span>
+                    <span class="sub" th:if="${s.teacher_title}" th:text="${s.teacher_title}">副教授</span>
+                </td>
+                <td th:text="${s.class_name}">软件工程2301班</td>
+                <td class="num" th:text="${s.start_week} + '-' + ${s.end_week} + ' 周'">1-16 周</td>
+                <td><span class="badge badge-type" th:text="${s.week_type} + '周'">全周</span></td>
+                <td class="actions">
+                    <a class="btn btn-text btn-sm" th:href="@{'/schedules/' + ${s.schedule_id} + '/edit'}">编辑</a>
+                    <form method="post" th:action="@{'/schedules/' + ${s.schedule_id} + '/delete'}"
+                          onsubmit="return confirm('确定删除这条排课记录吗？删除后该时段将变为空闲。')">
+                        <button class="btn btn-text btn-sm danger" type="submit">删除</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <div class="empty" th:if="${#lists.isEmpty(schedules)}">
+            没有匹配的排课记录。换个筛选条件，或者<a href="/schedules/new">新增一条排课</a>。
+        </div>
+    </div>
+</main>
+<script src="/js/site-bg.js?v=20261218" defer></script>
+</body>
+</html>

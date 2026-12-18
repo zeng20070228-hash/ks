@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title th:text="${mode == 'create'} ? '新增班级 - 教室管理信息系统' : '编辑班级 - 教室管理信息系统'">
+        班级表单
+    </title>
+    <link rel="stylesheet" href="/css/app.css?v=20261218g">
+</head>
+<body>
+<div th:replace="~{fragments/appbar :: bar}"></div>
+
+<main class="page narrow">
+    <div class="page-head">
+        <div>
+            <h1 th:text="${mode == 'create'} ? '新增班级' : '编辑班级'">新增班级</h1>
+            <p class="page-sub" th:if="${mode == 'edit'}">
+                该班级目前有 <b th:text="${scheduleCnt}">0</b> 条排课记录，删除时会一并删除
+            </p>
+            <p class="page-sub" th:if="${mode == 'create'}">班级号不能与已有班级重复</p>
+        </div>
+        <a class="btn btn-line" href="/classes">返回列表</a>
+    </div>
+
+    <div class="flash err" th:if="${err}" th:text="${err}"></div>
+
+    <form class="card form-card" method="post" action="/classes/save">
+        <input type="hidden" name="classId" th:if="${cls.class_id != null}" th:value="${cls.class_id}">
+
+        <div class="form-grid">
+            <div class="field">
+                <label for="classNo">班级号 <span class="req">*</span></label>
+                <input class="input" id="classNo" name="classNo" type="text" maxlength="20"
+                       th:value="${cls.class_no}" placeholder="例如 RJ2402" required autofocus>
+                <p class="hint">保存时会校验唯一性，同一班级号只能登记一次</p>
+            </div>
+
+            <div class="field">
+                <label for="name">班级名称 <span class="req">*</span></label>
+                <input class="input" id="name" name="name" type="text" maxlength="50"
+                       th:value="${cls.name}" placeholder="例如 软件工程2402班" required>
+            </div>
+
+            <div class="field">
+                <label for="major">专业</label>
+                <input class="input" id="major" name="major" type="text" maxlength="50"
+                       th:value="${cls.major}" placeholder="例如 软件工程">
+                <p class="hint">留空表示暂未登记</p>
+            </div>
+
+            <div class="field">
+                <label for="grade">年级</label>
+                <input class="input" id="grade" name="grade" type="text" maxlength="10"
+                       list="gradeList" th:value="${cls.grade}" placeholder="例如 2024">
+                <datalist id="gradeList">
+                    <option th:each="g : ${grades}" th:value="${g.grade}"></option>
+                </datalist>
+                <p class="hint">可直接输入新年份，也可从已有年级里选</p>
+            </div>
+
+            <div class="field">
+                <label for="studentCount">班级人数</label>
+                <input class="input" id="studentCount" name="studentCount" type="number" min="1" max="2000"
+                       th:value="${cls.student_count}" placeholder="例如 42">
+                <p class="hint">用于判断教室容量是否够用，可留空</p>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit"
+                    th:text="${mode == 'create'} ? '保存并返回列表' : '保存修改'">保存</button>
+            <a class="btn btn-line" href="/classes">取消</a>
+            <span class="spacer"></span>
+            <a class="btn btn-text danger" th:if="${mode == 'edit'}"
+               th:href="@{'/classes/' + ${cls.class_id} + '/edit'}">重填</a>
+        </div>
+    </form>
+</main>
+<script src="/js/site-bg.js?v=20261218" defer></script>
+</body>
+</html>

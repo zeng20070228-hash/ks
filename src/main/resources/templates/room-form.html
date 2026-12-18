@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title th:text="${mode == 'create'} ? '新增教室 - 教室管理信息系统' : '编辑教室 - 教室管理信息系统'">
+        教室表单
+    </title>
+    <link rel="stylesheet" href="/css/app.css?v=20261218g">
+</head>
+<body>
+<div th:replace="~{fragments/appbar :: bar}"></div>
+
+<main class="page narrow">
+    <div class="page-head">
+        <div>
+            <h1 th:text="${mode == 'create'} ? '新增教室' : '编辑教室'">新增教室</h1>
+            <p class="page-sub" th:if="${mode == 'edit'}">
+                该教室目前有 <b th:text="${scheduleCnt}">0</b> 条排课、
+                <b th:text="${borrowCnt}">0</b> 条借用记录，删除时会一并删除
+            </p>
+            <p class="page-sub" th:if="${mode == 'create'}">房间号不能与已有教室重复</p>
+        </div>
+        <a class="btn btn-line" href="/rooms">返回列表</a>
+    </div>
+
+    <div class="flash err" th:if="${err}" th:text="${err}"></div>
+
+    <form class="card form-card" method="post" action="/rooms/save">
+        <input type="hidden" name="roomId" th:if="${room.room_id != null}" th:value="${room.room_id}">
+
+        <div class="form-grid">
+            <div class="field">
+                <label for="roomNo">房间号 <span class="req">*</span></label>
+                <input class="input" id="roomNo" name="roomNo" type="text" maxlength="20"
+                       th:value="${room.room_no}" placeholder="例如 A101" required autofocus>
+                <p class="hint">同一楼栋内建议保持编号规律，保存时会校验唯一性</p>
+            </div>
+
+            <div class="field">
+                <label for="building">楼栋 <span class="req">*</span></label>
+                <input class="input" id="building" name="building" type="text" maxlength="30"
+                       th:value="${room.building}" placeholder="例如 融通楼" required>
+                <p class="hint">用于列表分组与空闲查询的筛选条件</p>
+            </div>
+
+            <div class="field">
+                <label for="floor">楼层</label>
+                <input class="input" id="floor" name="floor" type="number" min="-3" max="120"
+                       th:value="${room.floor}" placeholder="例如 1">
+                <p class="hint">留空表示暂未登记</p>
+            </div>
+
+            <div class="field">
+                <label for="capacity">容纳人数 <span class="req">*</span></label>
+                <input class="input" id="capacity" name="capacity" type="number" min="1" max="2000"
+                       th:value="${room.capacity}" placeholder="例如 60" required>
+                <p class="hint">用于按班级人数筛选合适教室，必须大于 0</p>
+            </div>
+
+            <div class="field">
+                <label for="roomType">教室类型</label>
+                <select class="input" id="roomType" name="roomType">
+                    <!-- 编辑历史数据时，若类型不在字典里，单独补一个选项，避免被默默改掉 -->
+                    <option th:if="${room.room_type != null and !#lists.contains(types, room.room_type)}"
+                            th:value="${room.room_type}" th:text="${room.room_type}" selected></option>
+                    <option th:each="t : ${types}" th:value="${t}" th:text="${t}"
+                            th:selected="${room.room_type == t}"></option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="status">使用状态</label>
+                <select class="input" id="status" name="status">
+                    <option th:each="s : ${statusList}" th:value="${s}" th:text="${s}"
+                            th:selected="${room.status == s}"></option>
+                </select>
+                <p class="hint">「维修」的教室不会出现在空闲查询结果里</p>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit"
+                    th:text="${mode == 'create'} ? '保存并返回列表' : '保存修改'">保存</button>
+            <a class="btn btn-line" href="/rooms">取消</a>
+            <span class="spacer"></span>
+            <a class="btn btn-text danger" th:if="${mode == 'edit'}"
+               th:href="@{'/rooms/' + ${room.room_id} + '/edit'}">重填</a>
+        </div>
+    </form>
+</main>
+<script src="/js/site-bg.js?v=20261218" defer></script>
+</body>
+</html>

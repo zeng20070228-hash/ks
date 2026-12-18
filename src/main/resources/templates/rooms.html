@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>教室管理 - 教室管理信息系统</title>
+    <link rel="stylesheet" href="/css/app.css?v=20261218g">
+</head>
+<body>
+<div th:replace="~{fragments/appbar :: bar}"></div>
+
+<main class="page">
+    <div class="page-head">
+        <div>
+            <h1>教室管理</h1>
+            <p class="page-sub">
+                共 <b th:text="${#lists.size(rooms)}">0</b> 间教室，其中可用
+                <b th:text="${available}">0</b> 间
+            </p>
+        </div>
+        <a class="btn btn-primary" href="/rooms/new">＋ 新增教室</a>
+    </div>
+
+    <div class="flash ok" th:if="${msg}" th:text="${msg}"></div>
+    <div class="flash err" th:if="${err}" th:text="${err}"></div>
+
+    <div class="card">
+        <form class="filter" method="get" action="/rooms">
+            <input class="input" type="text" name="keyword" th:value="${keyword}"
+                   placeholder="搜索房间号或楼栋，例如 A10">
+            <select class="input select" name="status">
+                <option value="">全部状态</option>
+                <option value="可用" th:selected="${status == '可用'}">可用</option>
+                <option value="维修" th:selected="${status == '维修'}">维修</option>
+            </select>
+            <button class="btn btn-line" type="submit">查询</button>
+            <a class="btn btn-text" href="/rooms">重置</a>
+        </form>
+
+        <table class="table">
+            <thead>
+            <tr>
+                <th>房间号</th>
+                <th>楼栋</th>
+                <th class="num">楼层</th>
+                <th class="num">容量</th>
+                <th>类型</th>
+                <th>状态</th>
+                <th class="num">排课</th>
+                <th class="num">借用</th>
+                <th class="actions">操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${rooms}">
+                <td><b th:text="${r.room_no}">A101</b></td>
+                <td th:text="${r.building}">融通楼</td>
+                <td class="num" th:text="${r.floor}">1</td>
+                <td class="num" th:text="${r.capacity}">60</td>
+                <td><span class="badge badge-type" th:text="${r.room_type}">多媒体</span></td>
+                <td>
+                    <span class="badge" th:text="${r.status}"
+                          th:classappend="${r.status == '可用'} ? ' badge-ok' : ' badge-fix'">可用</span>
+                </td>
+                <td class="num" th:text="${r.schedule_cnt}">0</td>
+                <td class="num" th:text="${r.borrow_cnt}">0</td>
+                <td class="actions">
+                    <a class="btn btn-text btn-sm" th:href="@{/room-schedule(roomId=${r.room_id})}">安排</a>
+                    <a class="btn btn-text btn-sm" th:href="@{'/rooms/' + ${r.room_id} + '/edit'}">编辑</a>
+                    <form method="post" th:action="@{'/rooms/' + ${r.room_id} + '/delete'}"
+                          onsubmit="return confirm('确定删除这间教室吗？其排课、借用记录和设备关联会一并删除，且不可恢复。')">
+                        <button class="btn btn-text btn-sm danger" type="submit">删除</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <div class="empty" th:if="${#lists.isEmpty(rooms)}">
+            没有匹配的教室。换个关键字，或者<a href="/rooms/new">新增一间</a>。
+        </div>
+    </div>
+</main>
+<script src="/js/site-bg.js?v=20261218" defer></script>
+</body>
+</html>

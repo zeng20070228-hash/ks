@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title th:text="${mode == 'room' ? '教室安排 - ' + room.room_no + ' - 教室管理信息系统' : '教室安排 - 教室管理信息系统'}">
+        教室安排 - 教室管理信息系统
+    </title>
+    <link rel="stylesheet" href="/css/app.css?v=20261218g">
+</head>
+<body>
+<div th:replace="~{fragments/appbar :: bar}"></div>
+
+<main class="page">
+
+    <!-- ==================== 列表模式：某时段哪些教室空闲 ==================== -->
+    <th:block th:if="${mode == 'list'}">
+        <div class="page-head">
+            <div>
+                <h1>教室安排</h1>
+                <p class="page-sub">按时间段反查空闲教室（排除维修中与已被排课占用的教室）；点“查看安排”可看某间教室整周的课表与空闲时段</p>
+            </div>
+        </div>
+
+        <div class="flash err" th:if="${err}" th:text="${err}"></div>
+
+        <div class="card">
+            <form class="filter" method="get" action="/room-schedule">
+                <select class="input select" name="day">
+                    <option th:each="e : ${dayNames}" th:value="${e.key}" th:text="${e.value}"
+                            th:selected="${day == e.key}">周一</option>
+                </select>
+                <select class="input select" name="section">
+                    <option th:each="s : ${sections}" th:value="${s.section_no}"
+                            th:text="'第 ' + ${s.section_no} + ' 大节 ' + ${s.start_hm} + '-' + ${s.end_hm}"
+                            th:selected="${section == s.section_no}">第 1 大节 08:00-09:40</option>
+                </select>
+                <input class="input" type="number" name="startWeek" min="1" max="30"
+                       th:value="${startWeek}" style="width:92px" title="起始周" placeholder="起始周">
+                <span class="page-sub">至</span>
+                <input class="input" type="number" name="endWeek" min="1" max="30"
+                       th:value="${endWeek}" style="width:92px" title="结束周" placeholder="结束周">
+                <select class="input select" name="weekType">
+                    <option th:each="w : ${weekTypes}" th:value="${w}" th:text="${w} + '周'"
+                            th:selected="${weekType == w}">全周</option>
+                </select>
+                <input class="input" type="number" name="minCapacity" min="0" max="1000"
+                       th:value="${minCapacity}" style="width:130px" title="最小容量" placeholder="容量下限">
+                <button class="btn btn-primary" type="submit">查询空闲教室</button>
+                <a class="btn btn-text" href="/room-schedule">重置</a>
+            </form>
+
+            <div class="result-bar" th:if="${slot != null}">
+                <span class="badge badge-type" th:text="${dayName} + ' 第 ' + ${section} + ' 大节'">周一 第 1 大节</span>
+                <span class="result-sep">·</span>
+                <span th:text="'第 ' + ${startWeek} + '-' + ${endWeek} + ' 周 ' + ${weekType} + '周'">第 1-16 周 全周</span>
+                <span class="result-sep">·</span>
+                <span>容量不少于 <b th:text="${minCapacity}">0</b> 人</span>
+                <span class="result-count">共 <b th:text="${#lists.size(rooms)}">0</b> 间空闲</span>
+            </div>
+
+            <table class="table" th:if="${!#lists.isEmpty(rooms)}">
+                <thead>
+                <tr>
+                    <th>教室</th>
+                    <th class="num">容量</th>
+                    <th>类型</th>
+                    <th>设备配置</th>
+                    <th>空闲开始时间</th>
+                    <th>空闲结束时间</th>
+                    <th class="actions">操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${rooms}">
+                    <td>
+                        <b th:text="${r.room_no}">A101</b>
+                        <span class="sub" th:text="${r.building} + ' ' + ${r.floor} + ' 楼'">融通楼 1 楼</span>
+                    </td>
+                    <td class="num" th:text="${r.capacity} + ' 人'">60 人</td>
+                    <td><span class="badge badge-type" th:text="${r.room_type}">多媒体</span></td>
+                    <td th:text="${r.equipments} ?: '—'">投影仪、空调</td>
+                    <td class="result-time" th:text="${slot.start_hm}">08:00</td>
+                    <td class="result-time" th:text="${slot.end_hm}">09:40</td>
+                    <td class="actions">
+                        <a class="btn btn-text btn-sm"
+                           th:href="@{/room-schedule(roomId=${r.room_id})}">查看安排</a>
+                        <a class="btn btn-text btn-sm"
+                           th:href="@{/borrows/new(roomId=${r.room_id})}">申请预约</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <div class="empty" th:if="${err == null and #lists.isEmpty(rooms)}">
+                该条件下没有空闲教室。可以放宽周次、降低容量下限，或者换一个时间段试试。
+            </div>
+        </div>
+
+        <p class="page-foot">
+            判定口径：教室状态为“可用”、容量不低于下限，且该时间段在所选周次区间内没有任何与其冲突的排课；
+            单周与双周按相容规则参与判断（任一方为全周、或两者同为单/双周即视为占用）。
+        </p>
+    </th:block>
+
+    <!-- ==================== 单间模式：某间教室的周课表 ==================== -->
+    <th:block th:if="${mode == 'room'}">
+        <div class="page-head">
+            <div>
+                <h1>
+                    <span th:text="${room.room_no}">A101</span> 教室安排
+                    <span class="badge" th:classappend="${room.status == '可用'} ? 'badge-ok' : 'badge-fix'"
+                          th:text="${room.status}">可用</span>
+                </h1>
+                <p class="page-sub">
+                    <span th:text="${room.building} + ' ' + ${room.floor} + ' 楼'">融通楼 1 楼</span> ·
+                    容量 <b th:text="${room.capacity}">60</b> 人 ·
+                    <span th:text="${room.room_type}">多媒体</span> ·
+                    设备：<span th:text="${room.equipments} ?: '无'">投影仪、空调</span>
+                </p>
+            </div>
+            <div class="head-actions">
+                <a class="btn btn-line" href="/room-schedule">← 空闲教室查询</a>
+            </div>
+        </div>
+
+        <div class="flash err" th:if="${err}" th:text="${err}"></div>
+        <div class="flash err" th:if="${closed}">
+            该教室当前状态为「维修」，整周不可用，下表中的所有时段均按停用处理。
+        </div>
+
+        <div class="card">
+            <form class="filter" method="get" action="/room-schedule">
+                <input type="hidden" name="roomId" th:value="${room.room_id}">
+                <a class="btn btn-line btn-sm"
+                   th:href="@{/room-schedule(roomId=${room.room_id}, week=${prevWeek})}">‹ 上一周</a>
+                <select class="input select" name="week">
+                    <option th:each="w : ${weeks}" th:value="${w}"
+                            th:text="'第 ' + ${w} + ' 周（' + ${w % 2 == 1 ? '单' : '双'} + '周）'"
+                            th:selected="${week == w}">第 1 周（单周）</option>
+                </select>
+                <button class="btn btn-primary" type="submit">查看这一周</button>
+                <a class="btn btn-line btn-sm"
+                   th:href="@{/room-schedule(roomId=${room.room_id}, week=${nextWeek})}">下一周 ›</a>
+                <span class="filter-note">排课按周次区间与单双周判断是否占用</span>
+            </form>
+
+            <div class="result-bar">
+                <span class="badge badge-type"
+                      th:text="'第 ' + ${week} + ' 周（' + ${weekTypeLabel} + '）'">第 1 周（单周）</span>
+                <span class="result-sep">·</span>
+                <span>周一至周五，每天 5 个大节</span>
+                <span class="result-sep">·</span>
+                <span th:if="${closed}">维修中，本周不排课</span>
+                <span th:if="${!closed}">
+                    空闲 <b th:text="${freeCount}">0</b> 个大节，合并为
+                    <b th:text="${#lists.size(freeRanges)}">0</b> 段连续空闲
+                </span>
+            </div>
+
+            <div class="tt-wrap">
+                <table class="timetable">
+                    <thead>
+                    <tr>
+                        <th class="tt-corner">节次 / 时间</th>
+                        <th th:each="e : ${dayNames}" th:text="${e.value}">周一</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="row : ${rows}">
+                        <th class="tt-slot">
+                            <b th:text="'第 ' + ${row.section_no} + ' 大节'">第 1 大节</b>
+                            <span th:text="${row.start_hm} + ' - ' + ${row.end_hm}">08:00 - 09:40</span>
+                        </th>
+                        <td th:each="c : ${row.cells}" class="tt-cell"
+                            th:classappend="${c.state == 'free' ? 'cell-free' : (c.state == 'busy' ? 'cell-busy' : 'cell-closed')}">
+                            <span class="free-tag" th:if="${c.state == 'free'}">空闲</span>
+                            <th:block th:if="${c.state == 'busy'}">
+                                <b class="tt-course" th:text="${c.course_name}">数据库系统原理</b>
+                                <span class="tt-meta" th:text="${c.teacher_name}">邓嘉</span>
+                                <span class="tt-meta" th:text="${c.class_name}">软件工程2301班</span>
+                                <span class="tt-weeks"
+                                      th:text="'第 ' + ${c.start_week} + '-' + ${c.end_week} + ' 周 ' + ${c.week_type} + '周'">第 1-16 周 全周</span>
+                            </th:block>
+                            <span class="tt-closed" th:if="${c.state == 'closed'}">维修中</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+            <div class="card-title-row">
+                <h2>本周空闲时段</h2>
+                <span class="page-sub">连续空闲的大节合并为一段，起止时间取首尾大节的开始与结束时间</span>
+            </div>
+            <table class="table" th:if="${not #lists.isEmpty(freeRanges)}">
+                <thead>
+                <tr>
+                    <th>星期</th>
+                    <th>空闲时段</th>
+                    <th>空闲开始时间</th>
+                    <th>空闲结束时间</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="f : ${freeRanges}">
+                    <td><b th:text="${f.day_name}">周一</b></td>
+                    <td th:text="${f.section_label}">第 3-5 大节</td>
+                    <td th:text="${f.start_hm}">14:00</td>
+                    <td th:text="${f.end_hm}">20:40</td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="empty" th:if="${#lists.isEmpty(freeRanges)}"
+                 th:text="${closed ? '该教室维修中，本周没有可用时段。' : '本周 5 天 × 5 大节全部被排课占满，没有空闲时段。'}">
+                没有空闲时段
+            </div>
+        </div>
+
+        <p class="page-foot">
+            判定口径：教室状态为“可用”的时段才算空闲；排课在 start_week ≤ 当前周 ≤ end_week 且单双周相容时视为占用。
+            维修中的教室整周不可用。预约按具体日期占用，已批准后会锁定对应时段，请在「预约管理」中查看与候补。
+        </p>
+    </th:block>
+
+</main>
+<script src="/js/site-bg.js?v=20261218" defer></script>
+</body>
+</html>

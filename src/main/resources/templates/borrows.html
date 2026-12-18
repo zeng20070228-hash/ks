@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>预约管理 - 教室管理信息系统</title>
+    <link rel="stylesheet" href="/css/app.css?v=20261218g">
+</head>
+<body>
+<div th:replace="~{fragments/appbar :: bar}"></div>
+
+<main class="page">
+    <div class="page-head">
+        <div>
+            <h1>预约管理</h1>
+            <p class="page-sub">
+                共 <b th:text="${#lists.size(borrows)}">0</b> 条预约申请；管理员批准后才锁定该教室+日期+大节，
+                已锁定时新申请自动进入候补队列，锁定释放后按顺序递补
+            </p>
+        </div>
+        <a class="btn btn-primary" href="/borrows/new">＋ 新建预约申请</a>
+    </div>
+
+    <div class="flash ok" th:if="${msg}" th:text="${msg}"></div>
+    <div class="flash err" th:if="${err}" th:text="${err}"></div>
+
+    <div class="card">
+        <form class="filter" method="get" action="/borrows">
+            <select class="input select" name="status">
+                <option value="">全部状态</option>
+                <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}"
+                        th:selected="${status != null and status == s}">待审批</option>
+            </select>
+            <select class="input select" name="teacherId">
+                <option value="">全部申请人</option>
+                <option th:each="t : ${teachers}" th:value="${t.teacher_id}" th:text="${t.name}"
+                        th:selected="${teacherId != null and teacherId == t.teacher_id}">张伟</option>
+            </select>
+            <button class="btn btn-line" type="submit">查询</button>
+            <a class="btn btn-text" href="/borrows">重置</a>
+        </form>
+
+        <table class="table" th:if="${!#lists.isEmpty(borrows)}">
+            <thead>
+            <tr>
+                <th>教室</th>
+                <th>预约日期</th>
+                <th>时段</th>
+                <th>申请人</th>
+                <th>用途</th>
+                <th>状态</th>
+                <th>时段锁定</th>
+                <th>审批人</th>
+                <th class="actions">操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="b : ${borrows}">
+                <td>
+                    <b th:text="${b.room_no}">A101</b>
+                    <span class="sub" th:text="${b.building}">融通楼</span>
+                </td>
+                <td th:text="${b.borrow_date}">2026-12-10</td>
+                <td th:text="${b.slot_label}">周一 第 5 大节 19:00-20:40</td>
+                <td th:text="${b.teacher_name}">张伟</td>
+                <td th:text="${b.purpose}">小组答辩</td>
+                <td th:with="cls=${b.status == '待审批' ? 'badge badge-fix'
+                                 : (b.status == '已批准' ? 'badge badge-ok'
+                                 : (b.status == '已驳回' ? 'badge badge-rej' : 'badge badge-mute'))}">
+                    <span th:class="${cls}" th:text="${b.status}">待审批</span>
+                </td>
+                <td>
+                    <span class="badge badge-ok" th:if="${b.is_locked == true or b.is_locked == 1}">已锁定</span>
+                    <span class="badge badge-mute" th:if="${b.status == '待审批' and !(b.is_locked == true or b.is_locked == 1)}">未锁定</span>
+                    <span th:if="${b.status != '待审批' and !(b.is_locked == true or b.is_locked == 1)}">—</span>
+                </td>
+                <td th:text="${b.approver} ?: '—'">admin</td>
+                <td class="actions">
+                    <th:block th:if="${b.status == '待审批' and session.loginUser.role == 'ADMIN'}">
+                        <form method="post" th:action="@{'/borrows/' + ${b.borrow_id} + '/audit'}">
+                            <input type="hidden" name="action" value="通过">
+                            <button class="btn btn-text btn-sm" type="submit">通过</button>
+                        </form>
+                        <form method="post" th:action="@{'/borrows/' + ${b.borrow_id} + '/audit'}"
+                              onsubmit="return confirm('确定驳回这条预约申请吗？')">
+                            <input type="hidden" name="action" value="驳回">
+                            <button class="btn btn-text btn-sm danger" type="submit">驳回</button>
+                        </form>
+                    </th:block>
+                    <form method="post" th:if="${b.status == '待审批' or b.status == '已批准'}"
+                          th:action="@{'/borrows/' + ${b.borrow_id} + '/cancel'}"
+                          onsubmit="return confirm('确定取消这条预约申请吗？已批准取消后会释放锁定并自动递补候补队列。')">
+                        <button class="btn btn-text btn-sm" type="submit">取消</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <div class="empty" th:if="${#lists.isEmpty(borrows)}">
+            没有匹配的预约申请。换个筛选条件，或者<a href="/borrows/new">新建一条申请</a>。
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="page-head" style="margin-bottom:10px">
+            <div>
+                <h2 style="margin:0;font-size:17px">候补队列</h2>
+                <p class="page-sub" style="margin:4px 0 0">
+                    该时段已被锁定时，新申请进入这里排队；锁定释放后按登记时间先后，把第 1 位候补转为「待审批」申请
+                </p>
+            </div>
+        </div>
+
+        <table class="table" th:if="${!#lists.isEmpty(waitlists)}">
+            <thead>
+            <tr>
+                <th>教室</th>
+                <th>预约日期</th>
+                <th>时段</th>
+                <th>申请人</th>
+                <th>用途</th>
+                <th>排队号</th>
+                <th>状态</th>
+                <th>登记时间</th>
+                <th>转正时间</th>
+                <th class="actions">操作</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="w : ${waitlists}">
+                <td>
+                    <b th:text="${w.room_no}">A101</b>
+                    <span class="sub" th:text="${w.building}">融通楼</span>
+                </td>
+                <td th:text="${w.borrow_date}">2026-12-25</td>
+                <td th:text="${w.slot_label}">周五 第 1 大节 08:00-09:40</td>
+                <td th:text="${w.teacher_name}">张伟</td>
+                <td th:text="${w.purpose}">小组答辩</td>
+                <td>
+                    <b th:if="${w.status == '候补中'}" th:text="${'第 ' + w.queue_pos + ' 位'}">第 1 位</b>
+                    <span th:if="${w.status != '候补中'}">—</span>
+                </td>
+                <td>
+                    <span class="badge badge-fix" th:if="${w.status == '候补中'}" th:text="${w.status}">候补中</span>
+                    <span class="badge badge-ok" th:if="${w.status == '已转正'}" th:text="${w.status}">已转正</span>
+                    <span class="badge badge-mute" th:if="${w.status == '已取消'}" th:text="${w.status}">已取消</span>
+                </td>
+                <td th:text="${w.queue_time}">2026-12-18 12:30</td>
+                <td th:text="${w.promoted_at} ?: '—'">—</td>
+                <td class="actions">
+                    <form method="post" th:if="${w.status == '候补中'}"
+                          th:action="@{'/borrows/waitlist/' + ${w.wait_id} + '/cancel'}"
+                          onsubmit="return confirm('确定取消这条候补登记吗？')">
+                        <button class="btn btn-text btn-sm danger" type="submit">取消候补</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <div class="empty" th:if="${#lists.isEmpty(waitlists)}">
+            暂无候补登记。当某时段已被批准预约锁定后，其他申请会自动排到这里。
+        </div>
+    </div>
+
+    <p class="page-foot">
+        预约流转：待审批（不锁定）→（管理员通过）→ 已批准并锁定 /（管理员驳回）→ 已驳回；待审批、已批准可取消为「已取消」。
+        已批准取消时释放锁定，并按候补队列顺序自动把第 1 位候补转为「待审批」。
+        批准时由数据库复核：维修中的教室不可批准，同教室同日同时段由锁定表唯一键保证只能有一条生效预约。
+    </p>
+</main>
+<script src="/js/site-bg.js?v=20261218" defer></script>
+</body>
+</html>

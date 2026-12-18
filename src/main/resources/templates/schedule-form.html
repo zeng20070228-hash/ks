@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title th:text="${mode == 'create'} ? '新增排课 - 教室管理信息系统' : '编辑排课 - 教室管理信息系统'">排课</title>
+    <link rel="stylesheet" href="/css/app.css?v=20261218g">
+</head>
+<body>
+<div th:replace="~{fragments/appbar :: bar}"></div>
+
+<main class="page narrow">
+    <div class="page-head">
+        <div>
+            <h1 th:text="${mode == 'create'} ? '新增排课' : '编辑排课'">新增排课</h1>
+            <p class="page-sub">保存时会自动检测教室、教师、班级三类冲突，冲突则不予保存</p>
+        </div>
+        <a class="btn btn-text" href="/schedules">← 返回列表</a>
+    </div>
+
+    <div class="flash err" th:if="${err}" th:text="${err}"></div>
+
+    <div class="card form-card">
+        <form method="post" action="/schedules/save">
+            <input type="hidden" name="scheduleId" th:value="${schedule.schedule_id}">
+
+            <div class="form-grid">
+                <div class="field">
+                    <label>教室 <span class="req">*</span></label>
+                    <select class="input" name="roomId" required>
+                        <option value="">请选择教室</option>
+                        <option th:each="r : ${rooms}" th:value="${r.room_id}"
+                                th:text="${r.building + ' ' + r.room_no + '（' + r.capacity + ' 人' + (r.status == '维修' ? '·维修中' : '') + '）'}"
+                                th:selected="${schedule.room_id != null and schedule.room_id == r.room_id}">A101</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>时间段 <span class="req">*</span></label>
+                    <select class="input" name="slotId" required>
+                        <option value="">请选择时间段</option>
+                        <option th:each="s : ${slots}" th:value="${s.slot_id}"
+                                th:text="${s.label}"
+                                th:selected="${schedule.slot_id != null and schedule.slot_id == s.slot_id}">周一 第 1 大节</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>课程 <span class="req">*</span></label>
+                    <select class="input" name="courseId" required>
+                        <option value="">请选择课程</option>
+                        <option th:each="c : ${courses}" th:value="${c.course_id}"
+                                th:text="${c.course_no} + ' ' + ${c.name}"
+                                th:selected="${schedule.course_id != null and schedule.course_id == c.course_id}">CS101</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>授课教师 <span class="req">*</span></label>
+                    <select class="input" name="teacherId" required>
+                        <option value="">请选择教师</option>
+                        <option th:each="t : ${teachers}" th:value="${t.teacher_id}"
+                                th:text="${t.name} + '（' + ${t.teacher_no} + '）'"
+                                th:selected="${schedule.teacher_id != null and schedule.teacher_id == t.teacher_id}">张伟</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>上课班级 <span class="req">*</span></label>
+                    <select class="input" name="classId" required>
+                        <option value="">请选择班级</option>
+                        <option th:each="c : ${classes}" th:value="${c.class_id}"
+                                th:text="${c.name} + '（' + ${c.student_count} + ' 人）'"
+                                th:selected="${schedule.class_id != null and schedule.class_id == c.class_id}">软件工程2301班</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>单双周 <span class="req">*</span></label>
+                    <div class="radio-row">
+                        <label class="radio" th:each="w : ${weekTypes}">
+                            <input type="radio" name="weekType" th:value="${w}"
+                                   th:checked="${schedule.week_type == w}">
+                            <span th:text="${w} + '周'">全周</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>起始周 <span class="req">*</span></label>
+                    <input class="input" type="number" name="startWeek" min="1" max="30"
+                           th:value="${schedule.start_week}" placeholder="1" required>
+                </div>
+
+                <div class="field">
+                    <label>结束周 <span class="req">*</span></label>
+                    <input class="input" type="number" name="endWeek" min="1" max="30"
+                           th:value="${schedule.end_week}" placeholder="16" required>
+                    <p class="hint">周次区间与已有排课重叠时视为冲突；单周与双周可共存于同一时段。</p>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">保存排课</button>
+                <a class="btn btn-line" href="/schedules">取消</a>
+                <span class="spacer"></span>
+                <span class="hint" th:if="${mode == 'edit'}">修改教室或时段等同于重新排课，会重新做冲突检测</span>
+            </div>
+        </form>
+    </div>
+</main>
+<script src="/js/site-bg.js?v=20261218" defer></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title th:text="${mode == 'create'} ? '新增教师 - 教室管理信息系统' : '编辑教师 - 教室管理信息系统'">
+        教师表单
+    </title>
+    <link rel="stylesheet" href="/css/app.css?v=20261218g">
+</head>
+<body>
+<div th:replace="~{fragments/appbar :: bar}"></div>
+
+<main class="page narrow">
+    <div class="page-head">
+        <div>
+            <h1 th:text="${mode == 'create'} ? '新增教师' : '编辑教师'">新增教师</h1>
+            <p class="page-sub" th:if="${mode == 'edit'}">
+                该教师目前有 <b th:text="${scheduleCnt}">0</b> 条排课、
+                <b th:text="${borrowCnt}">0</b> 条借用记录，删除时会一并删除
+            </p>
+            <p class="page-sub" th:if="${mode == 'create'}">工号不能与已有教师重复</p>
+        </div>
+        <a class="btn btn-line" href="/teachers">返回列表</a>
+    </div>
+
+    <div class="flash err" th:if="${err}" th:text="${err}"></div>
+
+    <form class="card form-card" method="post" action="/teachers/save">
+        <input type="hidden" name="teacherId" th:if="${teacher.teacher_id != null}" th:value="${teacher.teacher_id}">
+
+        <div class="form-grid">
+            <div class="field">
+                <label for="teacherNo">教师工号 <span class="req">*</span></label>
+                <input class="input" id="teacherNo" name="teacherNo" type="text" maxlength="20"
+                       th:value="${teacher.teacher_no}" placeholder="例如 T009" required autofocus>
+                <p class="hint">保存时会校验唯一性，同一工号只能登记一次</p>
+            </div>
+
+            <div class="field">
+                <label for="name">姓名 <span class="req">*</span></label>
+                <input class="input" id="name" name="name" type="text" maxlength="50"
+                       th:value="${teacher.name}" placeholder="例如 张伟" required>
+            </div>
+
+            <div class="field">
+                <label>性别</label>
+                <div class="radio-row">
+                    <label class="radio" th:each="g : ${genders}">
+                        <input type="radio" name="gender" th:value="${g}"
+                               th:checked="${teacher.gender == g}">
+                        <span th:text="${g}">男</span>
+                    </label>
+                    <label class="radio">
+                        <input type="radio" name="gender" value=""
+                               th:checked="${teacher.gender == null or teacher.gender == ''}">
+                        <span>未填写</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="title">职称</label>
+                <select class="input" id="title" name="title">
+                    <option value="">未填写</option>
+                    <!-- 编辑历史数据时，若职称不在字典里，单独补一个选项，避免被默默改掉 -->
+                    <option th:if="${teacher.title != null and teacher.title != '' and !#lists.contains(titles, teacher.title)}"
+                            th:value="${teacher.title}" th:text="${teacher.title}" selected></option>
+                    <option th:each="t : ${titles}" th:value="${t}" th:text="${t}"
+                            th:selected="${teacher.title == t}"></option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="dept">所属院系</label>
+                <input class="input" id="dept" name="dept" type="text" maxlength="50"
+                       th:value="${teacher.dept}" placeholder="例如 软件工程系">
+                <p class="hint">留空表示暂未登记</p>
+            </div>
+
+            <div class="field">
+                <label for="phone">手机号</label>
+                <input class="input" id="phone" name="phone" type="text" maxlength="11"
+                       th:value="${teacher.phone}" placeholder="11 位数字，例如 13800000001">
+                <p class="hint">仅作联系信息展示，可留空</p>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit"
+                    th:text="${mode == 'create'} ? '保存并返回列表' : '保存修改'">保存</button>
+            <a class="btn btn-line" href="/teachers">取消</a>
+            <span class="spacer"></span>
+            <a class="btn btn-text danger" th:if="${mode == 'edit'}"
+               th:href="@{'/teachers/' + ${teacher.teacher_id} + '/edit'}">重填</a>
+        </div>
+    </form>
+</main>
+<script src="/js/site-bg.js?v=20261218" defer></script>
+</body>
+</html>

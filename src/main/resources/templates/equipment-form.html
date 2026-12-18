@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title th:text="${mode == 'create'} ? '新增设备 - 教室管理信息系统' : '编辑设备 - 教室管理信息系统'">
+        设备表单
+    </title>
+    <link rel="stylesheet" href="/css/app.css?v=20261218g">
+</head>
+<body>
+<div th:replace="~{fragments/appbar :: bar}"></div>
+
+<main class="page narrow">
+    <div class="page-head">
+        <div>
+            <h1 th:text="${mode == 'create'} ? '新增设备' : '编辑设备'">新增设备</h1>
+            <p class="page-sub" th:if="${mode == 'edit'}">
+                该设备目前关联了 <b th:text="${roomCnt}">0</b> 间教室
+            </p>
+            <p class="page-sub" th:if="${mode == 'create'}">设备名称不能与已有设备重复</p>
+        </div>
+        <a class="btn btn-line" href="/equipments">返回列表</a>
+    </div>
+
+    <div class="flash err" th:if="${err}" th:text="${err}"></div>
+
+    <form class="card form-card" method="post" action="/equipments/save">
+        <input type="hidden" name="equipId" th:if="${equipment.equip_id != null}" th:value="${equipment.equip_id}">
+
+        <div class="form-grid">
+            <div class="field wide">
+                <label for="name">设备名称 <span class="req">*</span></label>
+                <input class="input" id="name" name="name" type="text" maxlength="30"
+                       th:value="${equipment.name}" placeholder="例如 投影仪" required autofocus>
+                <p class="hint">设备字典会被「教室-设备」关联和排课设备要求引用，名称请保持简短一致</p>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit"
+                    th:text="${mode == 'create'} ? '保存并返回列表' : '保存修改'">保存</button>
+            <a class="btn btn-line" href="/equipments">取消</a>
+            <span class="spacer"></span>
+            <a class="btn btn-text danger" th:if="${mode == 'edit'}"
+               th:href="@{'/equipments/' + ${equipment.equip_id} + '/edit'}">重填</a>
+        </div>
+    </form>
+</main>
+<script src="/js/site-bg.js?v=20261218" defer></script>
+</body>
+</html>

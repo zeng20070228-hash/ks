@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>登录 - 教室管理信息系统</title>
+    <style>
+        /* 版式：一整张壁纸铺满视口，登录卡片做成半透明毛玻璃悬浮在正中。
+           壁纸：/images/login-bg.jpg（scene.pkg 里抽出的 4K 原画） */
+        *{box-sizing:border-box}
+        html,body{height:100%}
+        body{margin:0;font-family:"Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+             background:#0a0c10;color:#fff;overflow-x:hidden}
+
+        /* ---------- 背景层 ---------- */
+        .bg{position:fixed;inset:0;z-index:0;overflow:hidden;background:#0a0c10}
+        /* inset:-7% 让底图比视口大一圈，推镜时四周不会露白 */
+        .bg-img{position:absolute;inset:-7%;
+                background-image:url('/images/login-bg.jpg'),
+                                 linear-gradient(135deg,#1e3b6b,#2563eb 55%,#60a5fa);
+                background-position:30% center,center;
+                background-size:cover,cover;
+                background-repeat:no-repeat,no-repeat;
+                animation:kenburns 28s ease-in-out infinite alternate;
+                will-change:transform}
+        @keyframes kenburns{
+            0%  {transform:scale(1.02) translate3d(0,0,0)}
+            50% {transform:scale(1.06) translate3d(-0.5%,-0.6%,0)}
+            100%{transform:scale(1.03) translate3d(0.6%,0.5%,0)}
+        }
+        /* 暗角：把四周压暗，卡片和壁纸的层次才立得起来 */
+        .bg::after{content:"";position:absolute;inset:0;pointer-events:none;
+                   background:radial-gradient(ellipse 78% 68% at 50% 44%,
+                                              rgba(6,8,12,.04) 0%,
+                                              rgba(6,8,12,.28) 62%,
+                                              rgba(6,8,12,.55) 100%)}
+
+        /* 火星：照壁纸 ember.json 的参数（向右上飘、末端收缩淡出） */
+        .embers{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+        .ember{position:absolute;border-radius:50%;
+               background:radial-gradient(circle,rgba(255,218,150,.98) 0%,rgba(255,163,102,.55) 42%,rgba(255,120,40,0) 74%);
+               animation:ember-rise linear infinite;
+               will-change:transform,opacity}
+        @keyframes ember-rise{
+            0%  {transform:translate3d(0,0,0) scale(1);opacity:0}
+            9%  {opacity:.95}
+            70% {opacity:.85}
+            88% {opacity:.7}
+            100%{transform:translate3d(var(--dx),var(--dy),0) scale(.3);opacity:0}
+        }
+
+        /* ---------- 舞台：卡片居中 ---------- */
+        .stage{position:relative;z-index:2;min-height:100vh;
+               display:flex;align-items:center;justify-content:center;
+               padding:40px 24px}
+
+        /* ---------- 毛玻璃卡片 ---------- */
+        .card{position:relative;width:100%;max-width:420px;
+              padding:36px 34px 28px;border-radius:24px;
+              /* 玻璃本体：上亮下暗的薄雾，不是死白 */
+              /* 玻璃底色：先铺一层很薄的中性暗底，火星飘过或壁纸过亮时文字也不糊 */
+              background-color:rgba(12,16,23,.20);
+              background-image:linear-gradient(158deg,
+                          rgba(255,255,255,.22) 0%,
+                          rgba(255,255,255,.10) 46%,
+                          rgba(255,255,255,.15) 100%);
+              border:1px solid rgba(255,255,255,.26);
+              -webkit-backdrop-filter:blur(22px) saturate(155%);
+              backdrop-filter:blur(22px) saturate(155%);
+              /* 外投影给纵深、内阴影给厚度、内高光给「玻璃边缘」 */
+              box-shadow:0 30px 72px -20px rgba(0,0,0,.66),
+                         0 6px 20px rgba(0,0,0,.26),
+                         inset 0 1px 0 rgba(255,255,255,.36),
+                         inset 0 -1px 0 rgba(255,255,255,.07)}
+        /* 左上角斜向高光，模拟光线打在玻璃面上 */
+        .card::before{content:"";position:absolute;inset:0;border-radius:inherit;
+                      pointer-events:none;
+                      background:radial-gradient(120% 78% at 10% -14%,
+                                                 rgba(255,255,255,.30) 0%,
+                                                 rgba(255,255,255,.06) 42%,
+                                                 rgba(255,255,255,0) 62%),
+                                 linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0) 26%)}
+        /* 浏览器不支持 backdrop-filter 时退回更实的底，保证文字能读 */
+        @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+            .card{background:rgba(22,27,36,.82)}
+        }
+
+        .card > *{position:relative;z-index:1}
+
+        /* 顶部品牌标识 */
+        .brand-row{display:flex;align-items:center;gap:11px;margin-bottom:28px}
+        .logo{width:34px;height:34px;border-radius:10px;flex:none;
+              display:flex;align-items:center;justify-content:center;
+              background:linear-gradient(135deg,#4a8ef7,#2563eb);
+              box-shadow:0 6px 16px rgba(37,99,235,.45),
+                         inset 0 1px 0 rgba(255,255,255,.45)}
+        .logo svg{width:18px;height:18px}
+        .brand-text strong{display:block;font-size:14px;color:#fff;letter-spacing:.4px;
+                           text-shadow:0 1px 10px rgba(0,0,0,.35)}
+        .brand-text span{display:block;font-size:10px;color:rgba(255,255,255,.58);
+                         letter-spacing:1.6px;text-transform:uppercase;margin-top:3px}
+
+        h2{margin:0 0 6px;font-size:25px;line-height:1.3;color:#fff;font-weight:600;
+           letter-spacing:.6px;text-shadow:0 2px 16px rgba(0,0,0,.42)}
+        p.sub{margin:0 0 24px;font-size:13px;color:rgba(255,255,255,.69);letter-spacing:.2px}
+
+        label{display:block;font-size:12.5px;color:rgba(255,255,255,.92);
+              margin-bottom:7px;letter-spacing:.3px;
+              text-shadow:0 1px 6px rgba(0,0,0,.45)}
+        input{width:100%;height:44px;padding:0 14px;margin-bottom:16px;
+              font-family:inherit;font-size:14px;color:#fff;
+              /* 深色半透明底：壁纸再亮，白字输入内容也清晰 */
+              background:rgba(8,12,18,.34);
+              border:1px solid rgba(255,255,255,.24);
+              border-radius:11px;
+              transition:border-color .16s,background .16s,box-shadow .16s}
+        input::placeholder{color:rgba(255,255,255,.52)}
+        input:hover{background:rgba(8,12,18,.42)}
+        input:focus{outline:none;background:rgba(8,12,18,.52);
+                    border-color:rgba(160,203,255,.95);
+                    box-shadow:0 0 0 3px rgba(96,165,250,.30)}
+
+        /* ---------- 字段块、校验反馈与按钮状态 ---------- */
+        .field{margin-bottom:16px}
+        .field input{margin-bottom:0}
+        .field-err{display:none;margin-top:6px;font-size:12px;line-height:1.45;
+                   color:#ffc9c4;text-shadow:0 1px 6px rgba(0,0,0,.55)}
+        .field-err.show{display:flex;align-items:flex-start;gap:5px}
+        .field-err.show::before{content:"!";flex:none;width:14px;height:14px;margin-top:1px;
+                   border-radius:50%;font-size:10px;font-weight:700;line-height:14px;
+                   text-align:center;color:#fff;background:rgba(220,38,38,.95)}
+        input.invalid{border-color:rgba(248,113,113,.95);background:rgba(127,29,29,.34);
+                      box-shadow:0 0 0 3px rgba(239,68,68,.20)}
+        input.invalid:focus{border-color:#fca5a5;background:rgba(127,29,29,.40);
+                            box-shadow:0 0 0 3px rgba(239,68,68,.30)}
+        /* 浏览器自动填充会强行刷白底，这里改回半透明 */
+        input:-webkit-autofill,
+        input:-webkit-autofill:focus{-webkit-text-fill-color:#fff;
+              -webkit-box-shadow:0 0 0 1000px rgba(30,37,49,.92) inset;
+              box-shadow:0 0 0 1000px rgba(30,37,49,.92) inset;
+              border-color:rgba(255,255,255,.22)}
+
+        button{width:100%;height:46px;margin-top:4px;border:none;border-radius:12px;
+               font-family:inherit;font-size:14px;font-weight:700;letter-spacing:3px;
+               color:#101828;background:#fff;cursor:pointer;
+               box-shadow:0 12px 26px -12px rgba(255,255,255,.55),
+                          0 3px 8px rgba(0,0,0,.28);
+               transition:transform .16s,background .16s,box-shadow .16s}
+        button:hover{background:#f4f8ff;transform:translateY(-1px);
+                     box-shadow:0 16px 30px -12px rgba(255,255,255,.6),
+                                0 5px 12px rgba(0,0,0,.3)}
+        button:active{transform:translateY(0);
+                      box-shadow:0 8px 18px -12px rgba(255,255,255,.5)}
+        button:focus-visible{outline:2px solid rgba(160,203,255,.95);outline-offset:3px}
+        button:disabled,button:disabled:hover{opacity:.72;cursor:not-allowed;
+               transform:none;background:#e8eefb;box-shadow:0 6px 16px -12px rgba(255,255,255,.4)}
+
+        /* 提示条：半透明底 + 细边，不破坏玻璃质感 */
+        .err,.ok{font-size:13px;padding:9px 12px;border-radius:10px;margin-bottom:16px;
+                 line-height:1.5;backdrop-filter:blur(4px)}
+        .err{background:rgba(127,29,29,.42);border:1px solid rgba(248,113,113,.62);
+             color:#ffe1de}
+        .ok{background:rgba(20,83,45,.46);border:1px solid rgba(74,222,128,.55);
+            color:#d9ffe4}
+
+        .foot{margin-top:20px;text-align:center;font-size:13px;
+              color:rgba(255,255,255,.66)}
+        .foot a{color:#a9cdff;text-decoration:none;border-bottom:1px solid rgba(169,205,255,.35);
+                padding-bottom:1px;transition:color .15s,border-color .15s}
+        .foot a:hover{color:#d3e6ff;border-color:rgba(211,230,255,.75)}
+        .foot a:focus-visible{outline:2px solid rgba(160,203,255,.9);outline-offset:2px;border-radius:3px}
+
+        /* 表单下方：系统能力 */
+        .features{margin-top:26px;padding-top:18px;border-top:1px solid rgba(255,255,255,.13);
+                  display:flex;flex-direction:column;gap:10px}
+        .feat{display:flex;align-items:center;gap:9px;font-size:12.5px;
+              color:rgba(255,255,255,.60)}
+        .feat::before{content:"";width:5px;height:5px;border-radius:50%;flex:none;
+                      background:rgba(147,197,253,.9);
+                      box-shadow:0 0 6px rgba(147,197,253,.6)}
+
+        .copyright{margin-top:24px;font-size:11.5px;color:rgba(255,255,255,.40);
+                   letter-spacing:.2px}
+
+        /* ---------- 自适应 ---------- */
+        /* 屏幕不够高：收起辅助信息，保证表单完整 */
+        @media (max-height:880px){
+            .features{display:none}
+            .copyright{margin-top:16px}
+        }
+        @media (max-height:740px){
+            .card{padding:28px 28px 22px}
+            .brand-row{margin-bottom:20px}
+            h2{font-size:23px}
+            p.sub{margin-bottom:18px}
+            input{height:42px}
+            .field{margin-bottom:13px}
+        }
+        @media (max-height:660px){
+            .copyright{display:none}
+            .stage{padding:16px}
+        }
+        /* 窗口变窄：卡片贴边留白收一点 */
+        @media (max-width:520px){
+            .stage{padding:20px 14px}
+            .card{padding:30px 22px 24px;border-radius:20px;
+                  -webkit-backdrop-filter:blur(18px) saturate(140%);
+                  backdrop-filter:blur(18px) saturate(140%)}
+            h2{font-size:22px}
+        }
+        @media (max-width:380px){
+            .stage{padding:14px 10px}
+            .card{padding:24px 18px 20px;border-radius:18px}
+            .brand-row{margin-bottom:18px}
+            h2{font-size:21px}
+            p.sub{margin-bottom:18px}
+        }
+
+        /* 系统开了「减少动态效果」就停掉推镜和火星 */
+        @media (prefers-reduced-motion:reduce){
+            .bg-img{animation:none}
+            .ember{display:none}
+        }
+    </style>
+</head>
+<body>
+
+<!-- 背景：整张壁纸 -->
+<div class="bg" aria-hidden="true">
+    <div class="bg-img"></div>
+</div>
+
+<!-- 火星粒子层 -->
+<div class="embers" aria-hidden="true"></div>
+
+<main class="stage">
+    <section class="card">
+        <div class="brand-row">
+            <div class="logo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/>
+                    <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/>
+                    <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/>
+                    <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/>
+                </svg>
+            </div>
+            <div class="brand-text">
+                <strong>教室管理信息系统</strong>
+                <span>Classroom MS</span>
+            </div>
+        </div>
+
+        <h2>登录</h2>
+        <p class="sub">请输入账号信息以继续</p>
+
+        <div class="err" th:if="${err}" th:text="${err}"></div>
+        <div class="ok" th:if="${param.ok}">注册成功，请登录</div>
+
+        <form id="authForm" method="post" action="/login" novalidate>
+            <div class="field">
+                <label for="username">用户名</label>
+                <input id="username" name="username" th:value="${username}"
+                       placeholder="请输入用户名" required autofocus
+                       data-rule="required" data-label="用户名"
+                       aria-describedby="err-username" autocomplete="username">
+                <div class="field-err" id="err-username" role="alert" aria-live="polite"></div>
+            </div>
+            <div class="field">
+                <label for="password">密码</label>
+                <input id="password" type="password" name="password"
+                       placeholder="请输入密码" required
+                       data-rule="required" data-label="密码"
+                       aria-describedby="err-password" autocomplete="current-password">
+                <div class="field-err" id="err-password" role="alert" aria-live="polite"></div>
+            </div>
+            <button type="submit" id="submitBtn">登 录</button>
+        </form>
+
+        <div class="foot">还没有账号？<a href="/register">立即注册</a></div>
+
+        <div class="features">
+            <div class="feat">排课冲突自动检测</div>
+            <div class="feat">空闲教室一键查询</div>
+            <div class="feat">借用申请在线审批</div>
+        </div>
+
+        <div class="copyright">数据库系统设计与开发实训 · 教室管理信息系统 v1.0</div>
+    </section>
+</main>
+
+<script>
+/* 表单交互：失焦校验、输入时实时消错、提交前统一校验并聚焦首个错误项、提交中禁用按钮防重复提交 */
+(function(){
+    var form=document.getElementById('authForm');
+    if(!form) return;
+    var btn=document.getElementById('submitBtn');
+    var fields=Array.prototype.slice.call(form.querySelectorAll('input[data-rule]'));
+    var touched={};
+
+    function check(el){
+        var v=el.value, t=v.trim(), rule=el.getAttribute('data-rule');
+        var label=el.getAttribute('data-label')||'此项';
+        if(rule==='required'){ if(!t) return '请输入'+label; }
+        return '';
+    }
+    function show(el,msg){
+        var box=document.getElementById('err-'+el.id);
+        if(msg){
+            el.classList.add('invalid'); el.setAttribute('aria-invalid','true');
+            if(box){ box.textContent=msg; box.classList.add('show'); }
+        }else{
+            el.classList.remove('invalid'); el.removeAttribute('aria-invalid');
+            if(box){ box.textContent=''; box.classList.remove('show'); }
+        }
+    }
+    function validate(el,force){
+        if(!force && !touched[el.id]) return true;
+        var msg=check(el); show(el,msg); return !msg;
+    }
+    fields.forEach(function(el){
+        el.addEventListener('blur',function(){ touched[el.id]=true; validate(el,true); });
+        el.addEventListener('input',function(){ if(touched[el.id]) validate(el,true); });
+    });
+    form.addEventListener('submit',function(e){
+        var first=null;
+        fields.forEach(function(el){
+            touched[el.id]=true;
+            if(!validate(el,true) && !first) first=el;
+        });
+        if(first){ e.preventDefault(); first.focus(); return; }
+        if(btn){ btn.disabled=true; btn.textContent='登 录 中…'; }
+    });
+    window.addEventListener('pageshow',function(){
+        if(btn){ btn.disabled=false; btn.textContent='登 录'; }
+    });
+})();
+</script>
+
+<script>
+/* 火星：按壁纸 ember.json 的参数生成
+   —— 寿命 4~6.5 秒、向右上飘、大小随机、末端收缩淡出，避免看出同一个循环。
+   卡片后面不放火星：玻璃会把它糊成一团橙斑，看起来像卡片脏了。 */
+(function(){
+    var box=document.querySelector('.embers');
+    var card=document.querySelector('.card');
+    if(!box) return;
+
+    /* 卡片外扩一圈，连火星的漂移距离也算进去 */
+    var ex=null;
+    if(card){
+        var r=card.getBoundingClientRect(), pad=150;
+        ex={l:r.left-pad,t:r.top-pad,r:r.right+pad,b:r.bottom+pad};
+    }
+    function pick(){
+        for(var k=0;k<24;k++){
+            var x=Math.random()*96+2, y=Math.random()*94;
+            var px=x/100*window.innerWidth, py=y/100*window.innerHeight;
+            if(!ex||px<ex.l||px>ex.r||py<ex.t||py>ex.b) return [x,y];
+        }
+        return null;
+    }
+
+    var n=30;
+    for(var i=0;i<n;i++){
+        var pos=pick();
+        if(!pos) continue;
+        var s=document.createElement('span');
+        s.className='ember';
+        var size=(Math.random()*3.4+2.2).toFixed(1);
+        s.style.width=size+'px';
+        s.style.height=size+'px';
+        s.style.left=pos[0].toFixed(2)+'%';
+        s.style.top=pos[1].toFixed(2)+'%';
+        var dur=Math.random()*2.5+4;                       /* 4 ~ 6.5 秒 */
+        s.style.animationDuration=dur.toFixed(1)+'s';
+        s.style.animationDelay=(-Math.random()*dur).toFixed(1)+'s';   /* 负延迟：一进页面就是满屏火星 */
+        s.style.setProperty('--dx',(Math.random()*90+60).toFixed(0)+'px');   /* 向右 */
+        s.style.setProperty('--dy',(-(Math.random()*60+30)).toFixed(0)+'px');/* 略微向上 */
+        box.appendChild(s);
+    }
+})();
+</script>
+</body>
+</html>

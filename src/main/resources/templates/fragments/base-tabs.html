@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- 基础数据页签：教师 / 课程 / 班级 / 设备四个字典模块共用一个入口，页签切换 -->
+<div th:fragment="tabs(active)" class="tabs">
+    <a href="/teachers" th:classappend="${active == 'teachers'} ? ' on' : ''">教师</a>
+    <a href="/courses" th:classappend="${active == 'courses'} ? ' on' : ''">课程</a>
+    <a href="/classes" th:classappend="${active == 'classes'} ? ' on' : ''">班级</a>
+    <a href="/equipments" th:classappend="${active == 'equipments'} ? ' on' : ''">设备</a>
+</div>
+
+</body>
+</html>
